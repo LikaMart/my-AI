@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="ka">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IdeaFlow — AI Brainstorming</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0a0a12;
+        --surface: #12121e;
+        --surface2: #1a1a2e;
+        --border: rgba(255, 255, 255, 0.08);
+        --border2: rgba(255, 255, 255, 0.15);
+        --text: #f0efff;
+        --muted: #8b89aa;
+        --accent: #7c6cfa;
+        --accent2: #b49aff;
+        --glow: rgba(124, 108, 250, 0.3);
+        --node-w: 180px;
+        --node-h: 80px;
+      }
+
+      body {
+        font-family: "DM Sans", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+        user-select: none;
+      }
+
+      /* TOPBAR */
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        height: 56px;
+        background: rgba(10, 10, 18, 0.85);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        gap: 16px;
+      }
+      .logo {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 18px;
+        background: linear-gradient(135deg, #7c6cfa, #b49aff, #fa6c9a);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.5px;
+      }
+      .topbar-sep {
+        width: 1px;
+        height: 24px;
+        background: var(--border2);
+      }
+      .board-name {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 400;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 6px;
+        transition: background 0.2s;
+      }
+      .board-name:hover {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .topbar-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        font-family: inherit;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border2);
+      }
+      .btn-ghost:hover {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 0 20px var(--glow);
+      }
+      .btn-primary:hover {
+        background: #9178ff;
+        transform: translateY(-1px);
+      }
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7c6cfa, #fa6c9a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      /* TOOLBAR (left) */
+      .toolbar {
+        position: fixed;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 100;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 8px 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .tool-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 18px;
+        transition: all 0.15s;
+        position: relative;
+      }
+      .tool-btn:hover,
+      .tool-btn.active {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .tool-btn.active {
+        color: var(--accent2);
+      }
+      .tool-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+      .tool-tip {
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        color: var(--text);
+        font-size: 12px;
+        white-space: nowrap;
+        padding: 4px 10px;
+        border-radius: 6px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s;
+        font-family: "DM Sans", sans-serif;
+      }
+      .tool-btn:hover .tool-tip {
+        opacity: 1;
+      }
+
+      /* CANVAS */
+      #canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      #canvas:active {
+        cursor: grabbing;
+      }
+
+      /* NODES */
+      .node {
+        position: absolute;
+        background: var(--surface);
+        border: 1px solid var(--border2);
+        border-radius: 14px;
+        padding: 14px 16px;
+        min-width: 160px;
+        max-width: 240px;
+        cursor: grab;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .node:active {
+        cursor: grabbing;
+      }
+      .node.selected {
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 3px rgba(124, 108, 250, 0.25),
+          0 8px 32px rgba(0, 0, 0, 0.4);
+      }
+      .node:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .node-tag {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .node-text {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.55;
+      }
+      .node-text:focus {
+        outline: none;
+      }
+      .node-actions {
+        display: none;
+        position: absolute;
+        top: -36px;
+        right: 0;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        padding: 4px;
+        gap: 2px;
+        align-items: center;
+      }
+      .node.selected .node-actions {
+        display: flex;
+      }
+      .node-act-btn {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--muted);
+        border: none;
+        background: transparent;
+        transition: all 0.15s;
+      }
+      .node-act-btn:hover {
+        background: var(--surface);
+        color: var(--text);
+      }
+      .node-act-btn.danger:hover {
+        color: #f06c6c;
+      }
+
+      /* node color variants */
+      .node-purple {
+        border-color: rgba(124, 108, 250, 0.4);
+        background: rgba(124, 108, 250, 0.07);
+      }
+      .node-teal {
+        border-color: rgba(29, 158, 117, 0.4);
+        background: rgba(29, 158, 117, 0.07);
+      }
+      .node-pink {
+        border-color: rgba(212, 83, 126, 0.4);
+        background: rgba(212, 83, 126, 0.07);
+      }
+      .node-amber {
+        border-color: rgba(186, 117, 23, 0.4);
+        background: rgba(186, 117, 23, 0.07);
+      }
+
+      .tag-purple {
+        color: #b49aff;
+      }
+      .tag-teal {
+        color: #5dcaa5;
+      }
+      .tag-pink {
+        color: #ed93b1;
+      }
+      .tag-amber {
+        color: #ef9f27;
+      }
+      .tag-gray {
+        color: var(--muted);
+      }
+
+      /* SVG connections */
+      #svg-layer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* GRID dots */
+      #grid-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        opacity: 0.4;
+      }
+
+      /* AI PANEL */
+      .ai-panel {
+        position: fixed;
+        right: 16px;
+        top: 72px;
+        bottom: 16px;
+        z-index: 100;
+        width: 320px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform: translateX(calc(100% + 24px));
+        transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .ai-panel.open {
+        transform: translateX(0);
+      }
+      .ai-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ai-orb {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #7c6cfa, #fa6c9a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        box-shadow: 0 0 12px rgba(124, 108, 250, 0.5);
+      }
+      .ai-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .ai-close {
+        margin-left: auto;
+        cursor: pointer;
+        font-size: 18px;
+        color: var(--muted);
+        padding: 4px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        transition: color 0.15s;
+      }
+      .ai-close:hover {
+        color: var(--text);
+      }
+      .ai-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border2) transparent;
+      }
+      .msg {
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .msg-ai {
+        color: var(--text);
+      }
+      .msg-user {
+        background: var(--surface2);
+        padding: 10px 14px;
+        border-radius: 10px;
+        color: var(--muted);
+        align-self: flex-end;
+        max-width: 90%;
+      }
+      .msg-ai-bubble {
+        background: rgba(124, 108, 250, 0.1);
+        border: 1px solid rgba(124, 108, 250, 0.2);
+        padding: 12px 14px;
+        border-radius: 10px;
+        color: var(--text);
+      }
+      .ai-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .suggestion-chip {
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        color: var(--accent2);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .suggestion-chip:hover {
+        background: rgba(124, 108, 250, 0.2);
+        border-color: var(--accent);
+      }
+      .ai-input-area {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .ai-input {
+        flex: 1;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        resize: none;
+        outline: none;
+        min-height: 40px;
+        max-height: 120px;
+        line-height: 1.5;
+      }
+      .ai-input::placeholder {
+        color: var(--muted);
+      }
+      .ai-input:focus {
+        border-color: rgba(124, 108, 250, 0.5);
+      }
+      .ai-send {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--accent);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 16px;
+        flex-shrink: 0;
+        transition: all 0.2s;
+      }
+      .ai-send:hover {
+        background: #9178ff;
+      }
+      .typing-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent2);
+        margin: 0 2px;
+        animation: bounce 1.2s infinite;
+      }
+      .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes bounce {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+        }
+        30% {
+          transform: translateY(-6px);
+        }
+      }
+
+      /* MINIMAP */
+      .minimap {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 100;
+        width: 140px;
+        height: 90px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .minimap canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+
+      /* ZOOM */
+      .zoom-controls {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        overflow: hidden;
+      }
+      .zoom-btn {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 16px;
+        border: none;
+        background: transparent;
+        transition: all 0.15s;
+        font-weight: 300;
+      }
+      .zoom-btn:hover {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .zoom-label {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 0 10px;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        min-width: 48px;
+        text-align: center;
+      }
+
+      /* toast */
+      .toast {
+        position: fixed;
+        bottom: 64px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        color: var(--text);
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 13px;
+        z-index: 999;
+        opacity: 0;
+        transition: opacity 0.3s;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+
+      /* context menu */
+      .ctx-menu {
+        position: fixed;
+        z-index: 500;
+        background: var(--surface2);
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        padding: 6px;
+        min-width: 180px;
+        display: none;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+      }
+      .ctx-menu.show {
+        display: block;
+      }
+      .ctx-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--text);
+        transition: background 0.12s;
+      }
+      .ctx-item:hover {
+        background: var(--surface);
+      }
+      .ctx-item.danger {
+        color: #f06c6c;
+      }
+      .ctx-item.danger:hover {
+        background: rgba(240, 108, 108, 0.1);
+      }
+      .ctx-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- GRID -->
+    <canvas id="grid-canvas"></canvas>
+
+    <!-- SVG for connections -->
+    <svg id="svg-layer"></svg>
+
+    <!-- CANVAS (nodes go here) -->
+    <div id="canvas"></div>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="logo">IdeaFlow</div>
+      <div class="topbar-sep"></div>
+      <div class="board-name" id="board-name-el">✦ ჩემი პირველი Board</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="share-btn">⟡ გაზიარება</button>
+        <button class="btn btn-primary" id="ai-toggle-btn">
+          ✦ AI დამხმარე
+        </button>
+        <div class="avatar">მ</div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <button class="tool-btn active" id="tool-select" title="Select">
+        ↖
+        <span class="tool-tip">კურსორი</span>
+      </button>
+      <button class="tool-btn" id="tool-add" title="Add idea">
+        ✦
+        <span class="tool-tip">ახალი იდეა</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" id="tool-connect" title="Connect">
+        ⟶
+        <span class="tool-tip">კავშირი</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" id="tool-undo" title="Undo">↩</button>
+      <button class="tool-btn" id="tool-redo" title="Redo">↪</button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" id="tool-clear" title="Clear all">
+        ⌫
+        <span class="tool-tip">გასუფთავება</span>
+      </button>
+    </div>
+
+    <!-- AI PANEL -->
+    <div class="ai-panel" id="ai-panel">
+      <div class="ai-header">
+        <div class="ai-orb">✦</div>
+        <div class="ai-title">AI დამხმარე</div>
+        <button class="ai-close" id="ai-close">✕</button>
+      </div>
+      <div class="ai-messages" id="ai-messages">
+        <div class="msg msg-ai-bubble">
+          გამარჯობა! მე ვარ შენი AI brainstorming დამხმარე. შემიძლია
+          დაგეხმარო:<br /><br />
+          • ახალი იდეების გენერაცია<br />
+          • კავშირების პოვნა იდეებს შორის<br />
+          • იდეების გაღრმავება და განვრცობა<br /><br />
+          <div class="ai-suggestions">
+            <span class="suggestion-chip" onclick="quickPrompt('10 ახალი იდეა')"
+              >✦ 10 ახალი იდეა</span
+            >
+            <span
+              class="suggestion-chip"
+              onclick="quickPrompt('კავშირების ძიება')"
+              >⟡ კავშირები</span
+            >
+            <span class="suggestion-chip" onclick="quickPrompt('სტრატეგია')"
+              >⚡ სტრატეგია</span
+            >
+          </div>
+        </div>
+      </div>
+      <div class="ai-input-area">
+        <textarea
+          class="ai-input"
+          id="ai-input"
+          placeholder="დამიწერე იდეა ან კითხვა..."
+          rows="1"
+        ></textarea>
+        <button class="ai-send" id="ai-send-btn">➤</button>
+      </div>
+    </div>
+
+    <!-- ZOOM -->
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="zoom-out">−</button>
+      <div class="zoom-label" id="zoom-label">100%</div>
+      <button class="zoom-btn" id="zoom-in">+</button>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <!-- CONTEXT MENU -->
+    <div class="ctx-menu" id="ctx-menu">
+      <div class="ctx-item" id="ctx-ai">✦ AI-ით განვრცობა</div>
+      <div class="ctx-item" id="ctx-connect">⟶ კავშირის დამატება</div>
+      <div class="ctx-sep"></div>
+      <div class="ctx-item" id="ctx-purple">🟣 იისფერი</div>
+      <div class="ctx-item" id="ctx-teal">🟢 ტილისფერი</div>
+      <div class="ctx-item" id="ctx-pink">🩷 ვარდისფერი</div>
+      <div class="ctx-item" id="ctx-amber">🟡 ყვითელი</div>
+      <div class="ctx-sep"></div>
+      <div class="ctx-item danger" id="ctx-delete">⌫ წაშლა</div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+      const svgLayer = document.getElementById("svg-layer");
+      const aiPanel = document.getElementById("ai-panel");
+      const aiMessages = document.getElementById("ai-messages");
+      const aiInput = document.getElementById("ai-input");
+      const aiSendBtn = document.getElementById("ai-send-btn");
+      const zoomLabel = document.getElementById("zoom-label");
+      const ctxMenu = document.getElementById("ctx-menu");
+      const toast = document.getElementById("toast");
+
+      let nodes = [];
+      let connections = [];
+      let selectedNode = null;
+      let connectMode = false;
+      let connectStart = null;
+      let zoom = 1;
+      let panX = 0,
+        panY = 0;
+      let isPanning = false;
+      let panStart = { x: 0, y: 0 };
+      let panOrigin = { x: 0, y: 0 };
+      let draggingNode = null;
+      let dragOffset = { x: 0, y: 0 };
+      let nodeIdCounter = 0;
+      let ctxTargetNode = null;
+      let activeTool = "select";
+      let history = [];
+      let historyIdx = -1;
+
+      const colors = ["purple", "teal", "pink", "amber", "gray"];
+      const colorLabels = {
+        purple: "iდეა",
+        teal: "კვლევა",
+        pink: "კითხვა",
+        amber: "ამოცანა",
+        gray: "შენიშვნა",
+      };
+
+      function saveHistory() {
+        history = history.slice(0, historyIdx + 1);
+        history.push({
+          nodes: JSON.parse(JSON.stringify(nodes)),
+          connections: JSON.parse(JSON.stringify(connections)),
+        });
+        historyIdx++;
+      }
+
+      function undo() {
+        if (historyIdx <= 0) return;
+        historyIdx--;
+        restoreState(history[historyIdx]);
+      }
+      function redo() {
+        if (historyIdx >= history.length - 1) return;
+        historyIdx++;
+        restoreState(history[historyIdx]);
+      }
+      function restoreState(state) {
+        nodes = JSON.parse(JSON.stringify(state.nodes));
+        connections = JSON.parse(JSON.stringify(state.connections));
+        canvas.innerHTML = "";
+        nodes.forEach((n) => renderNode(n));
+        renderConnections();
+      }
+
+      function createNode(x, y, text, color) {
+        const id = ++nodeIdCounter;
+        const c = color || colors[Math.floor(Math.random() * 4)];
+        const node = { id, x, y, text: text || "ახალი იდეა", color: c };
+        nodes.push(node);
+        saveHistory();
+        renderNode(node);
+        return node;
+      }
+
+      function renderNode(node) {
+        let el = document.getElementById("node-" + node.id);
+        if (el) el.remove();
+
+        el = document.createElement("div");
+        el.className = "node node-" + node.color;
+        el.id = "node-" + node.id;
+        el.style.left = node.x + panX + "px";
+        el.style.top = node.y + panY + "px";
+        el.style.transform = "scale(" + zoom + ")";
+        el.style.transformOrigin = "top left";
+
+        el.innerHTML = `
+    <div class="node-actions">
+      <button class="node-act-btn" title="Expand" onclick="aiExpandNode(${node.id})">✦</button>
+      <button class="node-act-btn danger" title="Delete" onclick="deleteNode(${node.id})">✕</button>
+    </div>
+    <div class="node-tag tag-${node.color}">${colorLabels[node.color] || "იდეა"}</div>
+    <div class="node-text" contenteditable="true" spellcheck="false">${node.text}</div>
+  `;
+
+        el.querySelector(".node-text").addEventListener("input", (e) => {
+          const n = nodes.find((n) => n.id === node.id);
+          if (n) n.text = e.target.textContent;
+        });
+        el.querySelector(".node-text").addEventListener("blur", saveHistory);
+        el.querySelector(".node-text").addEventListener("click", (e) =>
+          e.stopPropagation(),
+        );
+
+        el.addEventListener("mousedown", (e) => {
+          if (
+            e.target.classList.contains("node-text") ||
+            e.target.classList.contains("node-act-btn")
+          )
+            return;
+          if (connectMode) {
+            handleConnectClick(node.id);
+            return;
+          }
+          e.preventDefault();
+          selectNode(node.id);
+          draggingNode = node.id;
+          dragOffset = {
+            x: e.clientX - (node.x + panX) * 1,
+            y: e.clientY - (node.y + panY) * 1,
+          };
+        });
+
+        el.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          ctxTargetNode = node.id;
+          selectNode(node.id);
+          showCtxMenu(e.clientX, e.clientY);
+        });
+
+        canvas.appendChild(el);
+      }
+
+      function updateNodePos(node) {
+        const el = document.getElementById("node-" + node.id);
+        if (!el) return;
+        el.style.left = node.x + panX + "px";
+        el.style.top = node.y + panY + "px";
+      }
+
+      function selectNode(id) {
+        if (selectedNode) {
+          const prev = document.getElementById("node-" + selectedNode);
+          if (prev) prev.classList.remove("selected");
+        }
+        selectedNode = id;
+        if (id) {
+          const el = document.getElementById("node-" + id);
+          if (el) el.classList.add("selected");
+        }
+      }
+
+      function deleteNode(id) {
+        nodes = nodes.filter((n) => n.id !== id);
+        connections = connections.filter((c) => c.from !== id && c.to !== id);
+        const el = document.getElementById("node-" + id);
+        if (el) el.remove();
+        if (selectedNode === id) selectedNode = null;
+        saveHistory();
+        renderConnections();
+      }
+
+      function handleConnectClick(id) {
+        if (!connectStart) {
+          connectStart = id;
+          showToast("ახლა აირჩიე მეორე node");
+          const el = document.getElementById("node-" + id);
+          if (el) el.style.boxShadow = "0 0 0 3px rgba(124,108,250,.6)";
+        } else {
+          if (connectStart !== id) {
+            const exists = connections.find(
+              (c) =>
+                (c.from === connectStart && c.to === id) ||
+                (c.from === id && c.to === connectStart),
+            );
+            if (!exists) {
+              connections.push({ from: connectStart, to: id });
+              saveHistory();
+              renderConnections();
+              showToast("კავშირი შეიქმნა");
+            }
+          }
+          const el = document.getElementById("node-" + connectStart);
+          if (el) el.style.boxShadow = "";
+          connectStart = null;
+          setTool("select");
+        }
+      }
+
+      function renderConnections() {
+        svgLayer.innerHTML = "";
+        const defs = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "defs",
+        );
+        defs.innerHTML = `<marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="rgba(124,108,250,0.6)"/>
+  </marker>`;
+        svgLayer.appendChild(defs);
+
+        connections.forEach((c) => {
+          const fromNode = nodes.find((n) => n.id === c.from);
+          const toNode = nodes.find((n) => n.id === c.to);
+          if (!fromNode || !toNode) return;
+
+          const fx = fromNode.x + panX + 90;
+          const fy = fromNode.y + panY + 40;
+          const tx = toNode.x + panX + 90;
+          const ty = toNode.y + panY + 40;
+          const mx = (fx + tx) / 2;
+          const my = (fy + ty) / 2 - 40;
+
+          const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
+          path.setAttribute("d", `M${fx},${fy} Q${mx},${my} ${tx},${ty}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "rgba(124,108,250,0.4)");
+          path.setAttribute("stroke-width", "1.5");
+          path.setAttribute("marker-end", "url(#arrowhead)");
+          svgLayer.appendChild(path);
+        });
+      }
+
+      function setTool(t) {
+        activeTool = t;
+        connectMode = t === "connect";
+        document
+          .querySelectorAll(".tool-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById("tool-" + t)?.classList.add("active");
+        canvas.style.cursor = t === "connect" ? "crosshair" : "grab";
+        if (t !== "connect") {
+          connectStart = null;
+        }
+      }
+
+      function showToast(msg, dur = 2000) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), dur);
+      }
+
+      function showCtxMenu(x, y) {
+        ctxMenu.style.left = x + "px";
+        ctxMenu.style.top = y + "px";
+        ctxMenu.classList.add("show");
+      }
+
+      function hideCtxMenu() {
+        ctxMenu.classList.remove("show");
+      }
+
+      // GRID
+      function drawGrid() {
+        const gc = document.getElementById("grid-canvas");
+        gc.width = window.innerWidth;
+        gc.height = window.innerHeight;
+        const ctx = gc.getContext("2d");
+        ctx.clearRect(0, 0, gc.width, gc.height);
+        const size = 28;
+        ctx.fillStyle = "rgba(255,255,255,0.15)";
+        for (let x = panX % size; x < gc.width; x += size) {
+          for (let y = panY % size; y < gc.height; y += size) {
+            ctx.beginPath();
+            ctx.arc(x, y, 1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // EVENTS
+      document.addEventListener("mousedown", (e) => {
+        if (e.target === canvas || e.target === document.body) {
+          if (activeTool === "add") {
+            const x = e.clientX - panX;
+            const y = e.clientY - panY;
+            createNode(x, y);
+            setTool("select");
+            return;
+          }
+          isPanning = true;
+          panStart = { x: e.clientX, y: e.clientY };
+          panOrigin = { x: panX, y: panY };
+          selectNode(null);
+          hideCtxMenu();
+        }
+        if (!e.target.closest(".ctx-menu")) hideCtxMenu();
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (isPanning && !draggingNode) {
+          panX = panOrigin.x + (e.clientX - panStart.x);
+          panY = panOrigin.y + (e.clientY - panStart.y);
+          nodes.forEach((n) => updateNodePos(n));
+          renderConnections();
+          drawGrid();
+        }
+        if (draggingNode) {
+          const n = nodes.find((n) => n.id === draggingNode);
+          if (n) {
+            n.x = e.clientX - dragOffset.x - panX;
+            n.y = e.clientY - dragOffset.y - panY;
+            updateNodePos(n);
+            renderConnections();
+          }
+        }
+      });
+
+      document.addEventListener("mouseup", (e) => {
+        if (draggingNode) {
+          saveHistory();
+        }
+        isPanning = false;
+        draggingNode = null;
+      });
+
+      document.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? 0.9 : 1.1;
+          zoom = Math.min(2, Math.max(0.3, zoom * delta));
+          zoomLabel.textContent = Math.round(zoom * 100) + "%";
+          nodes.forEach((n) => {
+            const el = document.getElementById("node-" + n.id);
+            if (el) {
+              el.style.transform = "scale(" + zoom + ")";
+              el.style.transformOrigin = "top left";
+            }
+          });
+        },
+        { passive: false },
+      );
+
+      document.getElementById("zoom-in").onclick = () => {
+        zoom = Math.min(2, zoom + 0.1);
+        zoomLabel.textContent = Math.round(zoom * 100) + "%";
+        nodes.forEach((n) => {
+          const el = document.getElementById("node-" + n.id);
+          if (el) el.style.transform = "scale(" + zoom + ")";
+        });
+      };
+      document.getElementById("zoom-out").onclick = () => {
+        zoom = Math.max(0.3, zoom - 0.1);
+        zoomLabel.textContent = Math.round(zoom * 100) + "%";
+        nodes.forEach((n) => {
+          const el = document.getElementById("node-" + n.id);
+          if (el) el.style.transform = "scale(" + zoom + ")";
+        });
+      };
+
+      document.getElementById("tool-select").onclick = () => setTool("select");
+      document.getElementById("tool-add").onclick = () => {
+        setTool("add");
+        showToast("Canvas-ზე დააჭირე ახალი იდეის დასამატებლად");
+      };
+      document.getElementById("tool-connect").onclick = () => {
+        setTool("connect");
+        showToast("Node-ებს შორის კავშირის შესაქმნელად აირჩიე ორი node");
+      };
+      document.getElementById("tool-undo").onclick = undo;
+      document.getElementById("tool-redo").onclick = redo;
+      document.getElementById("tool-clear").onclick = () => {
+        if (confirm("ყველა node წაიშლება?")) {
+          nodes = [];
+          connections = [];
+          canvas.innerHTML = "";
+          svgLayer.innerHTML = "";
+          selectedNode = null;
+          saveHistory();
+        }
+      };
+
+      document.getElementById("ai-toggle-btn").onclick = () =>
+        aiPanel.classList.toggle("open");
+      document.getElementById("ai-close").onclick = () =>
+        aiPanel.classList.remove("open");
+      document.getElementById("share-btn").onclick = () =>
+        showToast("ბმული კოპირებულია ✓");
+
+      // CTX MENU actions
+      document.getElementById("ctx-delete").onclick = () => {
+        if (ctxTargetNode) deleteNode(ctxTargetNode);
+        hideCtxMenu();
+      };
+      document.getElementById("ctx-connect").onclick = () => {
+        setTool("connect");
+        if (ctxTargetNode) handleConnectClick(ctxTargetNode);
+        hideCtxMenu();
+      };
+      ["purple", "teal", "pink", "amber"].forEach((c) => {
+        document.getElementById("ctx-" + c).onclick = () => {
+          if (!ctxTargetNode) return;
+          const n = nodes.find((n) => n.id === ctxTargetNode);
+          if (n) {
+            n.color = c;
+            renderNode(n);
+            saveHistory();
+          }
+          hideCtxMenu();
+        };
+      });
+      document.getElementById("ctx-ai").onclick = () => {
+        if (ctxTargetNode) aiExpandNode(ctxTargetNode);
+        hideCtxMenu();
+      };
+
+      // AI PANEL
+      function aiExpandNode(id) {
+        const n = nodes.find((n) => n.id === id);
+        if (!n) return;
+        aiPanel.classList.add("open");
+        askAI(`გამიფართოვე ეს იდეა და 3 ქვეიდეა შემომთავაზე: "${n.text}"`);
+      }
+
+      function quickPrompt(p) {
+        aiInput.value = p;
+        sendAI();
+      }
+
+      aiSendBtn.onclick = sendAI;
+      aiInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendAI();
+        }
+      });
+      aiInput.addEventListener("input", () => {
+        aiInput.style.height = "auto";
+        aiInput.style.height = Math.min(aiInput.scrollHeight, 120) + "px";
+      });
+
+      function sendAI() {
+        const msg = aiInput.value.trim();
+        if (!msg) return;
+        aiInput.value = "";
+        aiInput.style.height = "40px";
+        askAI(msg);
+      }
+
+      function askAI(prompt) {
+        addMsg("user", prompt);
+        const typing = addTyping();
+
+        const boardContext = nodes.map((n) => `- ${n.text}`).join("\n");
+        const systemPrompt = `შენ ხარ AI brainstorming დამხმარე. ამჟამინდელი board-ის შინაარსი:
+${boardContext || "(board ცარიელია)"}
+
+გასცე პასუხი ქართულად. თუ გვთხოვ იდეების გენერაციას, ჩამოთვალე მოკლე, კონკრეტული იდეები. 
+თუ მომხმარებელი სთხოვს node-ების board-ზე დამატებას, პასუხის ბოლოში დაამატე:
+[NODES: იდეა1 | იდეა2 | იდეა3]
+ასეთი ფორმატით.`;
+
+        fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1000,
+            system: systemPrompt,
+            messages: [{ role: "user", content: prompt }],
+          }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            typing.remove();
+            const text =
+              data.content?.map((b) => b.text || "").join("") ||
+              "პასუხი ვერ მივიღე.";
+
+            const nodeMatch = text.match(/\[NODES:(.*?)\]/s);
+            let displayText = text.replace(/\[NODES:.*?\]/s, "").trim();
+
+            addMsg("ai", displayText);
+
+            if (nodeMatch) {
+              const ideaTexts = nodeMatch[1]
+                .split("|")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              ideaTexts.forEach((t, i) => {
+                setTimeout(() => {
+                  const cx = 200 + (i % 3) * 220;
+                  const cy = 150 + Math.floor(i / 3) * 140;
+                  createNode(cx, cy, t, colors[i % 4]);
+                  showToast("✦ node დაემატა: " + t);
+                }, i * 300);
+              });
+            }
+          })
+          .catch(() => {
+            typing.remove();
+            addMsg("ai", "შეცდომა მოხდა. სცადე კიდევ ერთხელ.");
+          });
+      }
+
+      function addMsg(role, text) {
+        const div = document.createElement("div");
+        div.className =
+          "msg " + (role === "user" ? "msg-user" : "msg-ai-bubble");
+        div.style.cssText =
+          role === "user" ? "align-self:flex-end;max-width:90%" : "";
+        div.textContent = text;
+        aiMessages.appendChild(div);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+        return div;
+      }
+
+      function addTyping() {
+        const div = document.createElement("div");
+        div.className = "msg";
+        div.innerHTML =
+          '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+        aiMessages.appendChild(div);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+        return div;
+      }
+
+      // Double-click canvas to add node
+      canvas.addEventListener("dblclick", (e) => {
+        if (e.target !== canvas) return;
+        const x = e.clientX - panX;
+        const y = e.clientY - panY;
+        createNode(x, y);
+      });
+
+      // Initial seed nodes
+      function init() {
+        drawGrid();
+        saveHistory();
+
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+
+        createNode(cx - 300, cy - 80, "პროდუქტის სტრატეგია", "purple");
+        createNode(cx - 60, cy - 160, "მომხმარებლის გამოცდილება", "teal");
+        createNode(cx + 160, cy - 80, "ბაზრის კვლევა", "pink");
+        createNode(cx - 160, cy + 80, "ტექნოლოგიური გადაწყვეტები", "amber");
+        createNode(cx + 60, cy + 120, "გუნდის ორგანიზება", "teal");
+
+        setTimeout(() => {
+          connections.push({ from: 1, to: 2 });
+          connections.push({ from: 2, to: 3 });
+          connections.push({ from: 1, to: 4 });
+          connections.push({ from: 4, to: 5 });
+          renderConnections();
+        }, 100);
+      }
+
+      window.addEventListener("resize", () => {
+        drawGrid();
+      });
+
+      // expose globals
+      window.aiExpandNode = aiExpandNode;
+      window.deleteNode = deleteNode;
+      window.quickPrompt = quickPrompt;
+
+      init();
+    </script>
+  </body>
+</html>
